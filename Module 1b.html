@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mars Rover Photo Thing</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 20px;
+            background-color: #f0f0f0;
+        }
+        header {
+            text-align: center;
+            color: #333;
+        }
+        .stuff {
+            margin: 20px auto;
+            width: 300px;
+            background: white;
+            padding: 10px;
+        }
+        select, input, button {
+            display: block;
+            margin: 10px 0;
+            padding: 5px;
+        }
+        button {
+            background-color: blue;
+            color: white;
+        }
+        button:hover {
+            background-color: darkblue;
+        }
+        .loading {
+            text-align: center;
+            color: gray;
+            display: none;
+        }
+        .pics {
+            margin-top: 20px;
+        }
+        .pic-box {
+            border: 1px solid #ccc;
+            margin: 10px;
+            padding: 10px;
+            background: white;
+        }
+        .pic-box img {
+            width: 100%;
+        }
+        .error {
+            color: red;
+            text-align: center;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Mars Rover Photos</h1>
+        <p>Look at pics from Mars rovers! Pick a rover and a date.</p>
+    </header>
+    
+    <div class="stuff">
+        <label>Pick a Rover:</label>
+        <select id="rover">
+            <option value="curiosity">Curiosity</option>
+            <option value="opportunity">Opportunity</option>
+            <option value="perseverance">Perseverance</option>
+            <option value="spirit">Spirit</option>
+        </select>
+        
+        <label>Pick a Date:</label>
+        <input type="date" id="date">
+        
+        <button onclick="getPics()">Get Pics</button>
+    </div>
+    
+    <div id="loading" class="loading">Wait a sec, loading...</div>
+    <div id="error" class="error"></div>
+    <div id="pics" class="pics"></div>
+
+    <script>
+        var API_KEY = 'DEMO_KEY'; // This is a test key from NASA
+        var BASE_URL = 'https://api.nasa.gov/mars-photos/api/v1';
+
+        // Set date to today
+        document.getElementById('date').value = new Date().toISOString().split('T')[0];
+
+        function getPics() {
+            var rover = document.getElementById('rover').value;
+            var date = document.getElementById('date').value;
+            
+            if (!date) {
+                showError('Oops, pick a date!');
+                return;
+            }
+
+            showLoading(true);
+            hideError();
+
+            // Get the photos
+            fetch(BASE_URL + '/rovers/' + rover + '/photos?earth_date=' + date + '&api_key=' + API_KEY)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.photos && data.photos.length > 0) {
+                        showPics(data.photos);
+                    } else {
+                        showError('No pics for ' + rover + ' on ' + date + '. Try another day.');
+                    }
+                })
+                .catch(error => {
+                    showError('Uh oh, something went wrong! Check your internet.');
+                    console.log(error);
+                })
+                .finally(() => {
+                    showLoading(false);
+                });
+        }
+
+        function showPics(photos) {
+            var picsDiv = document.getElementById('pics');
+            picsDiv.innerHTML = '';
+
+            for (var i = 0; i < photos.length; i++) {
+                var box = document.createElement('div');
+                box.className = 'pic-box';
+                
+                var img = document.createElement('img');
+                img.src = photos[i].img_src;
+                img.alt = 'Pic from ' + photos[i].rover.name + ' on ' + photos[i].earth_date;
+                
+                var info = document.createElement('div');
+                info.innerHTML = '<h3>' + photos[i].camera.full_name + '</h3>' +
+                                 '<p>Date: ' + photos[i].earth_date + '</p>' +
+                                 '<p>Rover: ' + photos[i].rover.name + '</p>';
+                
+                box.appendChild(img);
+                box.appendChild(info);
+                picsDiv.appendChild(box);
+            }
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+
+        function showError(message) {
+            var errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('error').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
